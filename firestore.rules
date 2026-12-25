@@ -1,0 +1,128 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 254 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidAddress(addr) {
+      return addr is map
+        && addr.keys().hasAll(['line1', 'city', 'postalCode'])
+        && addr.keys().hasOnly(['line1', 'city', 'postalCode', 'notes'])
+        && addr.line1 is string && addr.line1.size() >= 1 && addr.line1.size() <= 200
+        && addr.city is string && addr.city.size() >= 1 && addr.city.size() <= 100
+        && addr.postalCode is string && addr.postalCode.size() >= 2 && addr.postalCode.size() <= 20
+        && (!('notes' in addr) || (addr.notes is string && addr.notes.size() <= 300));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'phone', 'defaultAddress', 'dietaryPreferences', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('phone' in data) || (data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[+0-9\\-() ]+$')))
+        && (!('defaultAddress' in data) || isValidAddress(data.defaultAddress))
+        && (!('dietaryPreferences' in data) || (data.dietaryPreferences is list && data.dietaryPreferences.size() <= 15 && (data.dietaryPreferences.size() == 0 || (data.dietaryPreferences[0] is string && data.dietaryPreferences[0].size() <= 40))))
+        && data.role == 'user'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users/{userId} (Strict PII Isolation) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'defaultAddress', 'dietaryPreferences', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- Collection: restaurants/{restaurantId} (Read-only Catalog) ---
+    match /restaurants/{restaurantId} {
+      allow get: if isSignedIn() && isValidId(restaurantId);
+      allow list: if isSignedIn() && (resource.data.isOpen == true || resource.data.isOpen == false);
+      allow create, update, delete: if false;
+    }
+
+    // --- Collection: dishes/{dishId} (Read-only Catalog) ---
+    match /dishes/{dishId} {
+      allow get: if isSignedIn() && isValidId(dishId);
+      allow list: if isSignedIn() && resource.data.restaurantId is string;
+      allow create, update, delete: if false;
+    }
+
+    // --- Collection: carts/{userId} (Owner Read-Only; Server-Authoritative Writes) ---
+    match /carts/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // --- Collection: confirmations/{confirmationId} (Owner Read-Only; Server-Authoritative Writes) ---
+    match /confirmations/{confirmationId} {
+      allow get: if isSignedIn() && isValidId(confirmationId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // --- Collection: orders/{orderId} (Owner Read-Only; Server-Authoritative Writes) ---
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // --- Collection: apiTokens/{tokenHash} (Strictly Server-Only) ---
+    match /apiTokens/{tokenHash} {
+      allow read, write: if false;
+    }
+  }
+}

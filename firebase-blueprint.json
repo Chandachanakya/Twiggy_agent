@@ -1,0 +1,462 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Twiggy Genie user profile and delivery preferences. PII is isolated to owner-only read and write access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified user email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User display name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\-() ]+$",
+          "description": "Optional contact phone number."
+        },
+        "defaultAddress": {
+          "type": "object",
+          "description": "Default delivery address map containing line1, city, postalCode, and optional notes."
+        },
+        "dietaryPreferences": {
+          "type": "array",
+          "description": "Bounded list of dietary preference tags (max 15 items)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "eval"],
+          "description": "Immutable account role assigned at creation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Read-only catalog restaurant document seeded from the supplied dataset. Descriptions are treated as untrusted data.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic restaurant ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Restaurant name (untrusted display text)."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Restaurant description (untrusted display text)."
+        },
+        "cuisines": {
+          "type": "array",
+          "description": "Bounded list of cuisine labels."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Average rating score."
+        },
+        "deliveryTimeMinutes": {
+          "type": "number",
+          "description": "Estimated delivery duration in minutes."
+        },
+        "priceTier": {
+          "type": "number",
+          "description": "Relative price tier indicator."
+        },
+        "isOpen": {
+          "type": "boolean",
+          "description": "Whether the restaurant accepts orders."
+        },
+        "location": {
+          "type": "object",
+          "description": "Location metadata map (city, area, optional coordinates)."
+        },
+        "searchTokens": {
+          "type": "array",
+          "description": "Bounded lowercase search tokens for Firestore queries."
+        },
+        "sourceChecksum": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$",
+          "description": "SHA-256 checksum for idempotent catalog seeding."
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when seeded."
+        }
+      },
+      "required": ["id", "name", "cuisines", "rating", "isOpen", "sourceChecksum", "seededAt"]
+    },
+    "Dish": {
+      "title": "Dish",
+      "description": "Read-only catalog menu item seeded from the supplied dataset. Text fields are treated as untrusted data.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic dish ID."
+        },
+        "restaurantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent restaurant document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Dish name (untrusted display text)."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Dish description (untrusted display text)."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Menu category name."
+        },
+        "priceCents": {
+          "type": "integer",
+          "description": "Authoritative integer unit price in minor currency units."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "description": "ISO 4217 currency code."
+        },
+        "isVeg": {
+          "type": "boolean",
+          "description": "Vegetarian dietary indicator."
+        },
+        "isAvailable": {
+          "type": "boolean",
+          "description": "Availability flag."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of dish tags."
+        },
+        "searchTokens": {
+          "type": "array",
+          "description": "Bounded lowercase search tokens."
+        },
+        "sourceChecksum": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$",
+          "description": "SHA-256 checksum for idempotent catalog seeding."
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when seeded."
+        }
+      },
+      "required": ["id", "restaurantId", "name", "category", "priceCents", "currency", "isVeg", "isAvailable", "sourceChecksum", "seededAt"]
+    },
+    "Cart": {
+      "title": "Cart",
+      "description": "Per-user active shopping cart document keyed by authenticated user ID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID matching document ID."
+        },
+        "restaurantId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Single-restaurant scope ID when cart is non-empty."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of cart line item snapshots (max 50 items)."
+        },
+        "subtotalCents": {
+          "type": "integer",
+          "description": "Server-computed cart subtotal in integer minor units."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonically increasing version number used to bind confirmations."
+        },
+        "activeConfirmationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Current pending confirmation ID, cleared on any cart change."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last cart update."
+        }
+      },
+      "required": ["userId", "items", "subtotalCents", "version", "updatedAt"]
+    },
+    "Confirmation": {
+      "title": "Confirmation",
+      "description": "Single-use, expiring order confirmation bound to user ID, cart snapshot hash, version, and total. Managed strictly server-side.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique confirmation identifier."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID derived strictly from verified bearer token."
+        },
+        "cartVersion": {
+          "type": "integer",
+          "description": "Cart version captured at confirmation creation."
+        },
+        "cartHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 digest of canonical sorted cart contents and restaurant ID."
+        },
+        "totalCents": {
+          "type": "integer",
+          "description": "Authoritative integer order total bound to this confirmation."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "consumed", "invalidated", "expired"],
+          "description": "Lifecycle state of the confirmation."
+        },
+        "orderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Order ID linked when consumed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp enforced before consumption."
+        },
+        "consumedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when consumed by order placement."
+        }
+      },
+      "required": ["id", "userId", "cartVersion", "cartHash", "totalCents", "status", "createdAt", "expiresAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Immutable-snapshot customer order created atomically from a valid single-use confirmation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique order identifier."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID derived strictly from verified bearer token."
+        },
+        "restaurantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Restaurant ID for this order."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded frozen list of ordered line items (max 50 items)."
+        },
+        "subtotalCents": {
+          "type": "integer",
+          "description": "Server-computed subtotal in minor units."
+        },
+        "feesCents": {
+          "type": "integer",
+          "description": "Server-computed fees and taxes in minor units."
+        },
+        "totalCents": {
+          "type": "integer",
+          "description": "Authoritative integer total charged."
+        },
+        "deliveryAddress": {
+          "type": "object",
+          "description": "Delivery address snapshot frozen at order placement."
+        },
+        "confirmationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Consumed single-use confirmation ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "preparing", "out_for_delivery", "delivered", "cancelled"],
+          "description": "Current order lifecycle state."
+        },
+        "statusHistory": {
+          "type": "array",
+          "description": "Bounded list of status transition entries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server order creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["id", "userId", "restaurantId", "items", "subtotalCents", "feesCents", "totalCents", "confirmationId", "status", "statusHistory", "createdAt", "updatedAt"]
+    },
+    "ApiToken": {
+      "title": "ApiToken",
+      "description": "Hashed evaluation bearer token metadata. Strictly server-only; never accessible from client SDKs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Associated evaluation user ID."
+        },
+        "tokenPrefix": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Non-secret prefix for audit lookup."
+        },
+        "scopes": {
+          "type": "array",
+          "description": "Bounded list of granted token scopes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Token expiration timestamp."
+        },
+        "revokedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Revocation timestamp if revoked."
+        },
+        "lastUsedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of last verified request."
+        }
+      },
+      "required": ["userId", "tokenPrefix", "scopes", "createdAt", "expiresAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles keyed by Firebase Auth UID."
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Read-only seeded restaurant catalog."
+    },
+    "/dishes/{dishId}": {
+      "schema": { "$ref": "#/entities/Dish" },
+      "description": "Read-only seeded menu items linked to restaurants."
+    },
+    "/carts/{userId}": {
+      "schema": { "$ref": "#/entities/Cart" },
+      "description": "Per-user active shopping cart keyed by authenticated user ID."
+    },
+    "/confirmations/{confirmationId}": {
+      "schema": { "$ref": "#/entities/Confirmation" },
+      "description": "Single-use expiring order confirmations bound to user, cart hash, and total."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "User-isolated order lifecycle records."
+    },
+    "/apiTokens/{tokenHash}": {
+      "schema": { "$ref": "#/entities/ApiToken" },
+      "description": "Server-only hashed bearer tokens for evaluation and MCP authentication."
+    }
+  }
+}
