@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build:client",
+  "outputDirectory": "dist",
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://ais-pre-qti6i4nesqrgug5auxbltt-509388192382.asia-southeast1.run.app/api/:path*"
+    },
+    {
+      "source": "/mcp",
+      "destination": "https://ais-pre-qti6i4nesqrgug5auxbltt-509388192382.asia-southeast1.run.app/mcp"
+    },
+    {
+      "source": "/mcp/:path*",
+      "destination": "https://ais-pre-qti6i4nesqrgug5auxbltt-509388192382.asia-southeast1.run.app/mcp/:path*"
+    },
+    {
+      "source": "/((?!api/|mcp(?:/|$)).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

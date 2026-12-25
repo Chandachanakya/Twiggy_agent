@@ -36,6 +36,19 @@ async function resolveBearerToken(): Promise<string> {
   return user.getIdToken();
 }
 
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  if (!RAW_API_BASE) {
+    return normalizedPath;
+  }
+  if (!/^https?:\/\//i.test(RAW_API_BASE)) {
+    throw new Error('VITE_API_BASE_URL must start with http:// or https://');
+  }
+  return `${RAW_API_BASE}${normalizedPath}`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: unknown; skipAuth?: boolean } = {}
@@ -49,7 +62,7 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     method: options.method ?? 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
