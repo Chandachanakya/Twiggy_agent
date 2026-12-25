@@ -1,7 +1,9 @@
 node_modules/
 build/
 dist/
+dist-server/
 coverage/
+.playwright-cli/
 .DS_Store
 *.log
 .env*
