@@ -8,11 +8,11 @@ export interface AuthenticatedRequest extends Request {
 
 export function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
+  if (typeof header !== 'string') {
     return null;
   }
-  const token = header.slice('Bearer '.length).trim();
-  return token.length > 0 ? token : null;
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  return match ? match[1] : null;
 }
 
 export async function requireAuth(

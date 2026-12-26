@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ALLERGEN_OPTIONS, CITIES, type DietType, type UserProfile } from '../types.ts';
+import { McpConnectionPanel } from './McpConnectionPanel.tsx';
 
 interface ProfileViewProps {
   profile: UserProfile;
   busy: boolean;
+  mcpToken: string | null;
+  onGenerateMcpToken: () => Promise<string>;
   onSave: (patch: {
     diet: DietType;
     allergens: string[];
@@ -15,7 +18,14 @@ interface ProfileViewProps {
   onSignOut: () => void;
 }
 
-export function ProfileView({ profile, busy, onSave, onSignOut }: ProfileViewProps) {
+export function ProfileView({
+  profile,
+  busy,
+  mcpToken,
+  onGenerateMcpToken,
+  onSave,
+  onSignOut,
+}: ProfileViewProps) {
   const [diet, setDiet] = useState<DietType>(profile.diet);
   const [city, setCity] = useState(profile.city);
   const [budget, setBudget] = useState(String(profile.budget));
@@ -183,6 +193,12 @@ export function ProfileView({ profile, busy, onSave, onSignOut }: ProfileViewPro
           )}
         </div>
       </form>
+
+      <McpConnectionPanel
+        profile={profile}
+        mcpToken={mcpToken}
+        onGenerateToken={onGenerateMcpToken}
+      />
     </section>
   );
 }

@@ -13,8 +13,16 @@ export class ApiError extends Error {
   }
 }
 
-// Keep eval session tokens strictly in JS memory (never localStorage)
+// Keep eval session and MCP tokens strictly in JS memory (never localStorage/sessionStorage/cookies)
 let activeEvalToken: string | null = null;
+let activeMcpToken: string | null = null;
+
+export interface EvalTokenConfig {
+  diet: 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+  allergens: string[];
+  city: string;
+  budget: number;
+}
 
 export function setEvalToken(token: string | null) {
   activeEvalToken = token;
@@ -22,6 +30,40 @@ export function setEvalToken(token: string | null) {
 
 export function getEvalToken(): string | null {
   return activeEvalToken;
+}
+
+export function setMcpToken(token: string | null) {
+  activeMcpToken = token;
+}
+
+export function getMcpToken(): string | null {
+  return activeEvalToken ?? activeMcpToken;
+}
+
+export function clearSessionTokens() {
+  activeEvalToken = null;
+  activeMcpToken = null;
+}
+
+export async function requestEvalToken(
+  config: EvalTokenConfig,
+  options: { activateAsSession?: boolean } = {}
+): Promise<string> {
+  const res = await apiRequest<{ token: string }>('/api/eval/token', {
+    method: 'POST',
+    body: config,
+    skipAuth: true,
+  });
+  const token = typeof res?.token === 'string' ? res.token.trim() : '';
+  if (!token) {
+    throw new ApiError(500, 'INVALID_TOKEN_RESPONSE', 'Server did not return a valid token.');
+  }
+  if (options.activateAsSession) {
+    setEvalToken(token);
+  } else {
+    setMcpToken(token);
+  }
+  return token;
 }
 
 async function resolveBearerToken(): Promise<string> {

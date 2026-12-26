@@ -8,7 +8,14 @@ import { GenieView } from './components/GenieView.tsx';
 import { MenuView } from './components/MenuView.tsx';
 import { OrdersView } from './components/OrdersView.tsx';
 import { ProfileView } from './components/ProfileView.tsx';
-import { apiRequest, getEvalToken, setEvalToken } from './lib/api.ts';
+import {
+  apiRequest,
+  clearSessionTokens,
+  getEvalToken,
+  getMcpToken,
+  requestEvalToken,
+  setEvalToken,
+} from './lib/api.ts';
 import { auth, logOutFirebase } from './lib/firebase.ts';
 import type {
   CartView,
@@ -65,8 +72,9 @@ export default function App() {
   const [genieBusy, setGenieBusy] = useState(false);
   const [genieError, setGenieError] = useState<string | null>(null);
 
-  // Profile saving & toast
+  // Profile saving, in-memory MCP token & toast
   const [profileBusy, setProfileBusy] = useState(false);
+  const [mcpToken, setMcpToken] = useState<string | null>(() => getMcpToken());
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -190,24 +198,45 @@ export default function App() {
     city: string;
     budget: number;
   }) => {
-    const res = await apiRequest<{ token: string }>('/api/eval/token', {
-      method: 'POST',
-      body: config,
-      skipAuth: true,
-    });
-    setEvalToken(res.token);
+    const token = await requestEvalToken(config, { activateAsSession: true });
+    setMcpToken(token);
     await hydrateSession();
     setView('discover');
   };
 
+  const handleGenerateMcpToken = async (): Promise<string> => {
+    if (!profile) {
+      throw new Error('Sign in before generating an MCP token.');
+    }
+    const config = {
+      diet: profile.diet,
+      allergens: profile.allergens,
+      city: profile.city,
+      budget: profile.budget,
+    };
+    const isEvalSession = profile.user_type === 'eval';
+    const token = await requestEvalToken(config, { activateAsSession: isEvalSession });
+    setMcpToken(token);
+    if (isEvalSession) {
+      await hydrateSession();
+      showToast('Issued replacement session & MCP token');
+    } else {
+      showToast('Issued isolated MCP evaluation token');
+    }
+    return token;
+  };
+
   const handleFirebaseAuthSuccess = async () => {
+    clearSessionTokens();
+    setMcpToken(null);
     setEvalToken(null);
     await hydrateSession();
     setView('discover');
   };
 
   const handleSignOut = async () => {
-    setEvalToken(null);
+    clearSessionTokens();
+    setMcpToken(null);
     if (auth.currentUser) {
       await logOutFirebase();
     }
@@ -557,6 +586,8 @@ export default function App() {
           <ProfileView
             profile={profile}
             busy={profileBusy}
+            mcpToken={mcpToken}
+            onGenerateMcpToken={handleGenerateMcpToken}
             onSave={handleSaveProfile}
             onSignOut={handleSignOut}
           />
