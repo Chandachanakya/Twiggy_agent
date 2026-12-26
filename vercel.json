@@ -8,15 +8,15 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://ais-pre-qti6i4nesqrgug5auxbltt-509388192382.asia-southeast1.run.app/api/:path*"
+      "destination": "https://twiggy-genie-2490.ai.studio/api/:path*"
     },
     {
       "source": "/mcp",
-      "destination": "https://ais-pre-qti6i4nesqrgug5auxbltt-509388192382.asia-southeast1.run.app/mcp"
+      "destination": "https://twiggy-genie-2490.ai.studio/mcp"
     },
     {
       "source": "/mcp/:path*",
-      "destination": "https://ais-pre-qti6i4nesqrgug5auxbltt-509388192382.asia-southeast1.run.app/mcp/:path*"
+      "destination": "https://twiggy-genie-2490.ai.studio/mcp/:path*"
     },
     {
       "source": "/((?!api/|mcp(?:/|$)).*)",
