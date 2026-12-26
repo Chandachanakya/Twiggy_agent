@@ -14,7 +14,6 @@ import {
   getEvalToken,
   getMcpToken,
   requestEvalToken,
-  setEvalToken,
 } from './lib/api.ts';
 import { auth, logOutFirebase } from './lib/firebase.ts';
 import type {
@@ -229,7 +228,6 @@ export default function App() {
   const handleFirebaseAuthSuccess = async () => {
     clearSessionTokens();
     setMcpToken(null);
-    setEvalToken(null);
     await hydrateSession();
     setView('discover');
   };
@@ -542,6 +540,13 @@ export default function App() {
             onCityChange={setCityFilter}
             onCuisineChange={setCuisineFilter}
             onOpenOnlyChange={setOpenOnly}
+            onResetFilters={() => {
+              setSearchQuery('');
+              setCityFilter(profile.city);
+              setCuisineFilter('all');
+              setOpenOnly(true);
+            }}
+            onRetry={() => void loadRestaurants()}
             onSelectRestaurant={(id) => {
               setSelectedRestaurantId(id);
               setView('menu');
@@ -553,12 +558,18 @@ export default function App() {
             restaurant={menuRestaurant}
             dishes={menuDishes}
             totalMenuItems={totalMenuItems}
+            cart={cart}
             loading={menuLoading}
             error={menuError}
             showRestricted={showRestricted}
             addingDishId={addingDishId}
             onToggleRestricted={setShowRestricted}
             onBack={() => setView('discover')}
+            onRetry={() => {
+              if (selectedRestaurantId) {
+                void loadMenu(selectedRestaurantId, showRestricted);
+              }
+            }}
             onAddDish={handleAddDish}
           />
         ) : view === 'genie' ? (
@@ -579,6 +590,7 @@ export default function App() {
             loading={ordersLoading}
             error={ordersError}
             busyOrderId={busyOrderId}
+            onRetry={() => void loadOrders()}
             onAdvanceOrder={handleAdvanceOrder}
             onCancelOrder={handleCancelOrder}
           />

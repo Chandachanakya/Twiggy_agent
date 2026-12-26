@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import { db } from '../../src/db/index.ts';
 import {
   cartItems,
@@ -234,12 +234,45 @@ export async function searchRestaurants(auth: AuthContext, params: SearchRestaur
       .orderBy(desc(restaurants.rating), restaurants.id)
       .limit(limit);
 
+    const restIds = rows.map((r) => r.id);
+    const priceStatsMap = new Map<
+      string,
+      { minPrice: number | null; maxPrice: number | null; dishCount: number }
+    >();
+    if (restIds.length > 0) {
+      const stats = await db
+        .select({
+          restaurantId: dishes.restaurantId,
+          minPrice: sql<number | null>`min(case when ${dishes.price} > 0 then ${dishes.price} end)::int`,
+          maxPrice: sql<number | null>`max(case when ${dishes.price} > 0 then ${dishes.price} end)::int`,
+          dishCount: sql<number>`count(*)::int`,
+        })
+        .from(dishes)
+        .where(inArray(dishes.restaurantId, restIds))
+        .groupBy(dishes.restaurantId);
+
+      for (const s of stats) {
+        priceStatsMap.set(s.restaurantId, {
+          minPrice:
+            typeof s.minPrice === 'number' && Number.isFinite(s.minPrice) && s.minPrice > 0
+              ? s.minPrice
+              : null,
+          maxPrice:
+            typeof s.maxPrice === 'number' && Number.isFinite(s.maxPrice) && s.maxPrice > 0
+              ? s.maxPrice
+              : null,
+          dishCount: Number(s.dishCount) || 0,
+        });
+      }
+    }
+
     return {
       city_used: cityFilter,
       open_only: openOnly,
       untrusted_data_notice: UNTRUSTED_NOTICE,
       restaurants: rows.map((r) => {
         const eta = computeEtaMinutes(18, r.lat, r.lng, profile.lat, profile.lng, profile.city);
+        const priceStats = priceStatsMap.get(r.id);
         return {
           id: r.id,
           name: wrapUntrustedCatalogText(r.name),
@@ -254,6 +287,9 @@ export async function searchRestaurants(auth: AuthContext, params: SearchRestaur
           lng: r.lng,
           estimated_eta_minutes: eta.etaMinutes,
           distance_km: eta.distanceKm,
+          min_dish_price: priceStats?.minPrice ?? null,
+          max_dish_price: priceStats?.maxPrice ?? null,
+          dish_count: priceStats?.dishCount ?? 0,
         };
       }),
     };

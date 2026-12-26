@@ -28,6 +28,9 @@ export interface Restaurant {
   lng: number;
   estimated_eta_minutes?: number;
   distance_km?: number;
+  min_dish_price?: number | null;
+  max_dish_price?: number | null;
+  dish_count?: number;
 }
 
 export interface Dish {
