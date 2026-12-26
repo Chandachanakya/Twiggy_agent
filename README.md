@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-AI-powered food ordering application built with React, TypeScript, Express, Cloud SQL for PostgreSQL (Drizzle ORM), Firebase Authentication, the official Model Context Protocol (MCP) TypeScript SDK, and the Gemini Interactions API (`@google/genai`).
+AI-powered food ordering application built with React, TypeScript, Express, Cloud SQL for PostgreSQL, Firebase Authentication, the official Model Context Protocol (MCP) TypeScript SDK, and the Gemini Interactions API (`@google/genai`).
 
 ## Key Features
 
