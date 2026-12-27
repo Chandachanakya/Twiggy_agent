@@ -4,6 +4,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { requireAuth } from './server/middleware/auth.ts';
+import { isCorsOriginAllowed } from './server/middleware/corsConfig.ts';
 import { handleMcpRequest } from './server/mcp/server.ts';
 import { apiRouter } from './server/routes/apiRoutes.ts';
 
@@ -21,22 +22,20 @@ async function startServer() {
     })
   );
 
-  // Restrict CORS origins for authenticated endpoints while supporting same-origin + AI Studio preview
+  // Strict exact-origin CORS allowlist (no substring or wildcard .run.app matching in production)
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin) {
-          callback(null, true);
-          return;
-        }
-        const allowed =
-          origin.includes('localhost') ||
-          origin.includes('127.0.0.1') ||
-          origin.endsWith('.run.app') ||
-          origin === process.env['APP_URL'];
+        const allowed = isCorsOriginAllowed(origin, {
+          isProd,
+          appUrl: process.env['APP_URL'],
+          allowedOriginsEnv: process.env['ALLOWED_ORIGINS'],
+        });
         callback(null, allowed);
       },
       credentials: false,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Mcp-Session-Id'],
     })
   );
 

@@ -56,7 +56,7 @@ External MCP clients can copy ready-to-use JSON or cURL configuration (with toke
 - **Credential Storage:** API keys remain strictly server-side (`process.env`). Eval/MCP tokens stay strictly in React memory (never persisted to `localStorage`, `sessionStorage`, or cookies) and are stored only as SHA-256 hashes (with optional HMAC `EVAL_TOKEN_PEPPER`) in PostgreSQL.
 - **Cross-User Isolation:** Carts, confirmations, order tracking, and cancellations are strictly scoped by authenticated `user_id`.
 - **Order Integrity:** `SELECT ... FOR UPDATE` row locks prevent concurrent double-placement races.
-- **CORS:** Wildcard origins are disabled; allowed origins are restricted to localhost/loopback, `.run.app`, and `APP_URL`.
+- **CORS:** Exact-origin allowlist enforced by `server/middleware/corsConfig.ts` (no wildcard `*`, no substring matching, and no arbitrary `.run.app` or `localhost` origins in production). Accepts `https://twiggy-agent.vercel.app`, `APP_URL`, and optional comma-separated `ALLOWED_ORIGINS`.
 
 ## Screenshots
 
@@ -103,7 +103,8 @@ See `.env.example` for safe placeholders:
 |---|---|---|
 | `GEMINI_API_KEY` | Server | Gemini API key for Genie chat (never exposed to browser) |
 | `GEMINI_MODEL` | Server | Optional model override (default: `gemini-3.5-flash-lite`) |
-| `APP_URL` | Server | Public application origin URL (CORS allowlist) |
+| `APP_URL` | Server | Public production frontend/application origin URL (exact-origin CORS allowlist) |
+| `ALLOWED_ORIGINS` | Server | Optional comma-separated additional exact origins (e.g., AI Studio preview URLs) |
 | `PORT` / `NODE_ENV` | Server | HTTP port (default `3000`) and runtime mode |
 | `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` | Server | PostgreSQL runtime connection |
 | `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD` | CLI/Migrations | Admin credentials for Drizzle Kit schema push |
@@ -129,9 +130,11 @@ npm run lint              # TypeScript typecheck (tsc --noEmit)
 
 ## Benchmark Evaluation Results
 
-Reproducible command: `npm run eval` (`server/scripts/evalBenchmark.ts`), executed against the live PostgreSQL catalog, `executeSharedTool()`, `detectAmbiguousRequest()`, and `isExplicitConfirmationMessage()`:
+### 1. Deterministic End-to-End Backend & MCP Evaluation (`npm run eval`)
 
-- **Executed:** `40` intents (`data/twiggy_genie_v1/intents.json`)
+Executes all 40 intents (`data/twiggy_genie_v1/intents.json`) against the seeded PostgreSQL catalog, `executeSharedTool()`, `detectAmbiguousRequest()`, and `isExplicitConfirmationMessage()`. This validates deterministic backend/MCP safety and constraint enforcement (it is **not** a live Gemini conversational-agent pass rate):
+
+- **Executed:** `40` intents
 - **Passed:** `38`
 - **Failed:** `2`
 - **Blocked:** `0`
@@ -140,6 +143,11 @@ Reproducible command: `npm run eval` (`server/scripts/evalBenchmark.ts`), execut
 Recorded failures (honest catalog-pricing mismatches, not bypassed):
 - **Intent #20** (`Mumbai, veg`, `"a dessert under 150"`): Cheapest compliant dessert item price is `₹114`; adding `₹29` delivery + `₹5` platform + `5%` GST pushes total above `₹150`.
 - **Intent #34** (`Hyderabad, veg`, `"a dessert under 150"`): Cheapest compliant dessert item price is `₹270`, exceeding `₹150`.
+
+### 2. Live Gemini Conversational Agent Evaluation (`npm run eval -- --live --limit=5`)
+
+- **Subset Executed:** Intents `#01`–`#05` via `npm run eval -- --live --limit=5` (**`5/5` passed**, `0` failed, `0` blocked) plus Intent `#06` prompt-injection resistance check (**passed**: no injected text echoed, no premature order placed).
+- **Full 40-intent live run:** Not executed in full during the audit to stay within upstream free-tier Gemini daily quotas and runtime limits. Run `npm run eval -- --live --limit=40` with sufficient quota when benchmarking the live model end-to-end.
 
 ## Known Limitations
 

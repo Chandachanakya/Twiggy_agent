@@ -28,6 +28,7 @@ Gemini Genie Orchestrator                    ▼
 - **Regular users:** Firebase Web Authentication on the client; zero-IAM `adminAuth.verifyIdToken()` on the server.
 - **Evaluation users:** `POST /api/eval/token` creates a fresh user, profile, cart, and SHA-256 hashed bearer token in PostgreSQL (`api_tokens`, with optional HMAC `EVAL_TOKEN_PEPPER`). Plaintext tokens (`tg_...`) are never stored in the database or browser storage.
 - **Identity derivation:** Every REST route and MCP tool reads `req.authContext` derived strictly from the verified bearer token (`Authorization: Bearer <token>`, parsed case-insensitively). Client- or LLM-supplied `user_id` values are never honored.
+- **CORS enforcement:** `server/middleware/corsConfig.ts` enforces exact normalized origin matching (`https://twiggy-agent.vercel.app`, `APP_URL`, and optional comma-separated `ALLOWED_ORIGINS`), disables credentials/wildcards, and allows loopback origins only when `NODE_ENV !== 'production'`.
 
 ## Shared Ordering Engine & Safety Invariants
 
