@@ -202,13 +202,20 @@ apiRouter.post('/orders', requireAuth, async (req: AuthenticatedRequest, res) =>
   const parsed = z
     .object({
       confirmation_id: z.string().min(4).max(128),
-      user_confirmed: z.boolean().optional(),
+      user_confirmed: z.boolean(),
       high_value_confirmed: z.boolean().optional(),
     })
     .safeParse(req.body);
 
   if (!parsed.success) {
-    sendErrorResponse(res, new AppError(400, 'CONFIRMATION_REQUIRED', 'confirmation_id is required.'));
+    sendErrorResponse(
+      res,
+      new AppError(
+        400,
+        'CONFIRMATION_REQUIRED',
+        'confirmation_id and explicit boolean user_confirmed (true) are required.'
+      )
+    );
     return;
   }
 

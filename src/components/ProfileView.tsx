@@ -65,19 +65,19 @@ export function ProfileView({
 
   return (
     <section className="mx-auto max-w-3xl px-6 py-8">
-      <div className="pb-6 border-b border-[#E6E2DC] flex items-end justify-between gap-4">
-        <div>
+      <div className="pb-6 border-b border-[#E6E2DC] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1917]">
             Dietary Profile
           </h1>
-          <p className="mt-1 text-sm text-[#66605A]">
+          <p className="mt-1 text-sm text-[#66605A] break-all">
             {profile.display_name ?? 'Diner'} · {profile.email ?? 'Session account'}
           </p>
         </div>
         <button
           type="button"
           onClick={onSignOut}
-          className="rounded-lg border border-[#D8D3CA] bg-white px-4 py-2 text-xs font-semibold text-[#1B1917] hover:bg-[#F3F0EB] whitespace-nowrap shrink-0"
+          className="self-start sm:self-auto rounded-lg border border-[#D8D3CA] bg-white px-4 py-2 text-xs font-semibold text-[#1B1917] hover:bg-[#F3F0EB] whitespace-nowrap shrink-0"
         >
           Sign Out
         </button>

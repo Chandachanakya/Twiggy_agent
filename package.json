@@ -11,6 +11,8 @@
     "preview": "vite preview",
     "seed": "tsx server/scripts/seed.ts",
     "test": "tsx --test tests/unit/*.test.ts",
+    "test:integration": "tsx --test tests/integration/*.test.ts",
+    "eval": "tsx server/scripts/evalBenchmark.ts",
     "clean": "rm -rf dist dist-server server.js",
     "lint": "tsc --noEmit"
   },

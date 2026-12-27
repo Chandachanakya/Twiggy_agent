@@ -945,7 +945,7 @@ export async function placeOrder(
   auth: AuthContext,
   input: {
     confirmation_id: string;
-    user_confirmed?: boolean;
+    user_confirmed: boolean;
     high_value_confirmed?: boolean;
   }
 ) {
@@ -953,12 +953,12 @@ export async function placeOrder(
   if (!confirmationId) {
     throw new AppError(400, 'CONFIRMATION_REQUIRED', 'A valid confirmation_id from preview_order is required.');
   }
-  if (input.user_confirmed === false) {
-    throw new AppError(
-      400,
-      'CONFIRMATION_REQUIRED',
-      'Order was not placed because user_confirmed was set to false.'
-    );
+  if (input.user_confirmed !== true) {
+    const message =
+      input.user_confirmed === false
+        ? 'Order was not placed because user_confirmed was set to false.'
+        : 'Explicit user confirmation (user_confirmed=true) is required to place an order.';
+    throw new AppError(400, 'CONFIRMATION_REQUIRED', message);
   }
 
   try {

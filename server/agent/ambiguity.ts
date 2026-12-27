@@ -78,3 +78,21 @@ export function hasPriorPreviewInHistory(
 ): boolean {
   return history.some((m) => m.role === 'assistant' && /\bcfm_[A-Za-z0-9_-]{6,}\b/.test(m.content));
 }
+
+const NEGATION_OR_CHANGE_RE =
+  /\b(no|nope|nah|not|don'?t|do not|never|never mind|nevermind|cancel|abort|stop|wait|hold on|hold up|change|swap|replace|remove|delete|add|modify|update|instead|different|without)\b/i;
+
+const EXPLICIT_CONFIRM_RE =
+  /\b(yes|yeah|yep|yup|confirm|confirmed|go ahead|place (?:it|the order|my order|order)|proceed|approve|approved|submit|finalize|book it|order it|do it|looks good|sounds good|cfm_[A-Za-z0-9_-]{6,})\b/i;
+
+/**
+ * Checks whether the current user message explicitly confirms placing the
+ * previously previewed order (and contains no negation, cancellation, or edit request).
+ */
+export function isExplicitConfirmationMessage(message: string): boolean {
+  const cleaned = message.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return false;
+  if (cleaned.endsWith('?')) return false;
+  if (NEGATION_OR_CHANGE_RE.test(cleaned)) return false;
+  return EXPLICIT_CONFIRM_RE.test(cleaned);
+}

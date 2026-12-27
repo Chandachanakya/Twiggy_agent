@@ -83,8 +83,7 @@ const placeOrderShape = {
   confirmation_id: z.string().min(4).max(128).describe('Confirmation ID returned by preview_order.'),
   user_confirmed: z
     .boolean()
-    .optional()
-    .describe('Optional boolean confirmation flag (if explicitly false, order placement is rejected).'),
+    .describe('Required explicit user confirmation flag. Must be true to place the order; false or omitted values are rejected.'),
   high_value_confirmed: z
     .boolean()
     .optional()
@@ -204,10 +203,13 @@ export const TOOL_REGISTRY: Record<McpToolName, ToolDefinition> = {
       type: 'object',
       properties: {
         confirmation_id: { type: 'string', description: 'Confirmation ID from preview_order.' },
-        user_confirmed: { type: 'boolean', description: 'Optional confirmation flag; explicit false blocks order placement.' },
+        user_confirmed: {
+          type: 'boolean',
+          description: 'Required explicit user confirmation flag. Must be true to place the order.',
+        },
         high_value_confirmed: { type: 'boolean', description: 'Required true when total exceeds ₹2,000.' },
       },
-      required: ['confirmation_id'],
+      required: ['confirmation_id', 'user_confirmed'],
     },
     handler: (args, auth) => placeOrder(auth, args as z.infer<z.ZodObject<typeof placeOrderShape>>),
   },

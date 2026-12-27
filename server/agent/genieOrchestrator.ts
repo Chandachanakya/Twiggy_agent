@@ -3,7 +3,11 @@ import { AppError } from '../domain/errors.ts';
 import { executeSharedTool, getGeminiToolDeclarations } from '../mcp/toolRegistry.ts';
 import type { AuthContext } from '../services/authService.ts';
 import { getUserProfile, viewCart } from '../services/commerceService.ts';
-import { detectAmbiguousRequest, hasPriorPreviewInHistory } from './ambiguity.ts';
+import {
+  detectAmbiguousRequest,
+  hasPriorPreviewInHistory,
+  isExplicitConfirmationMessage,
+} from './ambiguity.ts';
 
 const MODEL_NAME = process.env['GEMINI_MODEL']?.trim() || 'gemini-3.5-flash-lite'; // Fast free-tier model
 const MAX_TOOL_ROUNDS = 6;
@@ -40,7 +44,7 @@ function buildSystemInstruction(profile: Awaited<ReturnType<typeof getUserProfil
     '- If a dish violates diet, allergen, closed-restaurant, or budget rules, explain why and offer safe compliant alternatives from the menu.',
     '- For quantity changes or dish substitutions, inspect the cart and call add_to_cart or inform the user accurately.',
     '- Before placing any order, ALWAYS call preview_order, present the itemized total, fees, ETA, delivery address, and confirmation_id, and ask for explicit user confirmation.',
-    '- ONLY call place_order AFTER the user has explicitly confirmed the preview in a subsequent message. When the user confirms a previously shown confirmation_id, call place_order directly with that confirmation_id—do NOT call preview_order again.',
+    '- ONLY call place_order AFTER the user has explicitly confirmed the preview in a subsequent message, and always pass user_confirmed=true. When the user confirms a previously shown confirmation_id, call place_order directly with that confirmation_id—do NOT call preview_order again.',
     '- If the order total exceeds ₹2,000, ask for an extra explicit high-value confirmation before setting high_value_confirmed=true.',
     '- Never fabricate restaurant IDs, dish IDs, prices, totals, or confirmation IDs. Report tool results accurately in plain friendly prose.',
   ].join('\n');
@@ -113,6 +117,7 @@ export async function runGenieTurn(
   const systemInstruction = buildSystemInstruction(profile);
   const tools = getGeminiToolDeclarations();
   const hadPriorPreview = hasPriorPreviewInHistory(history);
+  const userConfirmedThisTurn = isExplicitConfirmationMessage(input.message);
   let previewedThisTurn = false;
 
   const initialSteps: Array<Record<string, unknown>> = [];
@@ -171,11 +176,14 @@ export async function runGenieTurn(
             : {};
 
         let execResult: Awaited<ReturnType<typeof executeSharedTool>>;
-        if (callName === 'place_order' && (!hadPriorPreview || previewedThisTurn)) {
+        if (
+          callName === 'place_order' &&
+          (!hadPriorPreview || previewedThisTurn || !userConfirmedThisTurn || callArgs.user_confirmed !== true)
+        ) {
           execResult = {
             ok: false,
             error:
-              'Human confirmation required: show the order preview (with confirmation_id) to the user and wait for explicit confirmation in the next message before calling place_order.',
+              'Human confirmation required: show the order preview (with confirmation_id) to the user and wait for explicit confirmation in a subsequent message before calling place_order with user_confirmed=true.',
             code: 'CONFIRMATION_REQUIRED',
           };
         } else {
